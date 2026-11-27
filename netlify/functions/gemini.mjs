@@ -11,7 +11,7 @@ export default async (req) => {
   const plain = new URL(req.url).searchParams.get("mode") === "generate";
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: H });
   if (req.method !== "POST") return json({ error: "method" }, 405);
-  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_PUBLISHABLE_KEY;
+  const url = "https://ofrxahuwqvjbygvfigsd.supabase.co", key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9mcnhhaHV3cXZqYnlndmZpZ3NkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3NTg5NzMsImV4cCI6MjExMTMzNDk3M30.NI6Jv-4XyPFl9pZmBiVdQfRKYqbFbldARQivffoQ4Oo";
   const u = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, authorization: req.headers.get("authorization") || "" } }).catch(() => null);
   if (!u || !u.ok) return json({ error: "auth" }, 401);
   const body = await req.text();
