@@ -1,1 +1,1 @@
-{"name":"codeezy-ai-proxy","version":"1.0.0","type":"module"}
+{"name":"codeezy-ai-proxy","version":"1.0.0","type":"module","dependencies":{"netlify-cli":"^27.20.1"}}
