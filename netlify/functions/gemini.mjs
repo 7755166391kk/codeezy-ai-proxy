@@ -8,6 +8,7 @@ const MODELS = ["gemini-3-flash-preview", "gemini-2.5-flash"];
 const json = (o, s) => new Response(JSON.stringify(o), { status: s, headers: { ...H, "content-type": "application/json" } });
 
 export default async (req) => {
+  const plain = new URL(req.url).searchParams.get("mode") === "generate";
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: H });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -17,13 +18,13 @@ export default async (req) => {
   if (body.length > 4_000_000) return json({ error: "too_large" }, 413);
   let last = 500;
   for (const model of MODELS) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${plain ? "generateContent" : "streamGenerateContent?alt=sse"}`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY },
       body,
     }).catch(() => null);
     if (!r) continue;
-    if (r.ok) return new Response(r.body, { status: 200, headers: { ...H, "content-type": "text/event-stream", "cache-control": "no-cache" } });
+    if (r.ok) return new Response(r.body, { status: 200, headers: { ...H, "content-type": plain ? "application/json" : "text/event-stream", "cache-control": "no-cache" } });
     last = r.status;
     await r.body?.cancel().catch(() => {});
     if (![404, 429].includes(r.status) && r.status < 500) break;
