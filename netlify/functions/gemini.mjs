@@ -4,7 +4,7 @@ const H = {
   "Access-Control-Allow-Headers": "authorization, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-const MODELS = ["gemini-3-flash-preview", "gemini-2.5-flash"];
+const MODELS = ["gemini-3.6-flash", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-3.1-flash-lite", "gemini-3.5-flash-lite"];
 const json = (o, s) => new Response(JSON.stringify(o), { status: s, headers: { ...H, "content-type": "application/json" } });
 
 export default async (req) => {
@@ -16,7 +16,7 @@ export default async (req) => {
   if (!u || !u.ok) return json({ error: "auth" }, 401);
   const body = await req.text();
   if (body.length > 4_000_000) return json({ error: "too_large" }, 413);
-  let last = 500, dbg = "";
+  let last = 500;
   for (const model of MODELS) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:${plain ? "generateContent" : "streamGenerateContent?alt=sse"}`, {
       method: "POST",
@@ -26,10 +26,9 @@ export default async (req) => {
     if (!r) continue;
     if (r.ok) return new Response(r.body, { status: 200, headers: { ...H, "content-type": plain ? "application/json" : "text/event-stream", "cache-control": "no-cache" } });
     last = r.status;
-    if (plain) dbg = model + " " + r.status + " " + (await r.text()).slice(0, 300);
-    else await r.body?.cancel().catch(() => {});
-    if (![404, 429].includes(r.status) && r.status < 500) break;
+    await r.body?.cancel().catch(() => {});
+    if (![404, 429, 408].includes(r.status) && r.status < 500) break;
   }
-  return json({ error: "upstream", status: last, dbg }, last === 429 ? 429 : 502);
+  return json({ error: "upstream", status: last }, last === 429 ? 429 : 502);
 };
 export const config = { path: "/api/gemini" };
